@@ -1,0 +1,41 @@
+# The pinned attestation workflow. Both registries accept proofs from this file alone:
+# job_workflow_ref = "<owner>/attest/.github/workflows/register.yml@refs/heads/main".
+# Changing this file changes what the contracts must be re-pinned to — treat every
+# edit as a protocol change.
+name: Register
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+concurrency:
+  group: register-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Attest and relay
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEAL_ADDRESS: ${{ vars.SEAL_ADDRESS }}
+          DEED_ADDRESS: ${{ vars.DEED_ADDRESS }}
+          RPC_URL: ${{ vars.RPC_URL }}
+          EXPLORER_TX_BASE: ${{ vars.EXPLORER_TX_BASE }}
+          RELAYER_PRIVATE_KEY: ${{ secrets.RELAYER_PRIVATE_KEY }}
+        run: node scripts/register.mjs
